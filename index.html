@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WASP: Continual Weight Adaptation for Streaming LLM Personalization</title>
+  <meta name="description" content="WASP updates a fixed-size user state from new interactions and generates personalized LoRA adapters in a single forward pass, enabling continual personalization on device.">
+  <meta name="keywords" content="LLM personalization, continual learning, hypernetwork, LoRA, streaming personalization, on-device">
+  <meta property="og:title" content="WASP: Continual Weight Adaptation for Streaming LLM Personalization">
+  <meta property="og:description" content="WASP updates a fixed-size user state from new interactions and generates personalized LoRA adapters in a single forward pass, enabling continual personalization on device.">
+  <meta property="og:image" content="static/images/wasp-round.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="640">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="WASP project logo">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="static/images/wasp-round.png">
+  <meta name="twitter:image:alt" content="WASP project logo">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="favicon.ico?v=wasp-face" sizes="16x16 32x32 48x48">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..800&amp;family=DM+Serif+Display&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css?v=result-margins">
+</head>
+<body>
+
+<!-- ============================== HERO ============================== -->
+<header class="hero">
+  <div class="container">
+    <div class="title-row">
+      <img class="title-badge" src="static/images/wasp-round.png" width="640" height="640" alt="">
+      <h1 class="title"><span class="wasp">WASP</span>: Continual Weight Adaptation for Streaming LLM Personalization</h1>
+    </div>
+
+    <div class="authors">
+      <span class="author"><a href="https://lafoucc.github.io">Linxi Xie</a><sup>1<span class="sig">†</span></sup>,</span>
+      <span class="author">Chonghua Liao<sup>2,4</sup>,</span>
+      <span class="author">Mengxuan Wu<sup>3,4</sup>,</span>
+      <span class="author">Jiaxin Lin<sup>4</sup>,</span>
+      <span class="author"><a href="https://www.guandaoyang.com/">Guandao Yang</a><sup>1</sup>,</span>
+      <span class="author"><a href="https://www.vita-group.space/pi">Zhangyang Wang</a><sup>1</sup>,</span>
+      <span class="author"><a href="https://kaiwang960112.github.io/">Kai Wang</a><sup>3,4</sup></span>
+    </div>
+    <div class="affils">
+      <span><sup>1</sup>University of Texas at Austin,</span>
+      <span><sup>2</sup>Tsinghua University,</span>
+      <span><sup>3</sup>National University of Singapore,</span>
+      <span><sup>4</sup>Tencent</span>
+      <div><sup class="sig">†</sup>Work done while interning at Tencent.</div>
+    </div>
+
+    <nav class="links" aria-label="Paper links">
+      <a class="btn" href="https://arxiv.org/abs/2611.30134">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.5 3h9l4 4v14h-13zM14 3.5V8h4.5" opacity=".0"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3h8.5L19 7.5V21H6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M14 3v5h5M9 12h7M9 15.5h7M9 9h3"/></svg>
+        <span>arXiv</span>
+      </a>
+      <span class="btn resource-pending">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>Code</span><span class="soon">Coming soon</span>
+      </span>
+      <span class="btn resource-pending">
+        <span class="hf" aria-hidden="true">🤗</span>
+        <span>Models</span><span class="soon">Coming soon</span>
+      </span>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================== OVERVIEW ============================== -->
+<section class="section" id="overview">
+  <div class="container">
+    <h2 class="section-title">Overview</h2>
+    <p class="lead">Personalized LLMs should continually adapt to users’ evolving preferences. Prompting an LLM with a growing user history consumes context window capacity and increases inference latency. Per-user fine-tuning requires costly retraining as preferences evolve, and offloading it to the cloud risks exposing sensitive user data. We introduce <strong>WASP</strong>, a locally deployable hypernetwork that tracks individual preferences with a fixed-size state. As new interactions arrive, WASP updates this state and generates a personalized LoRA adapter in a single forward pass, enabling continual personalization under fixed compute and storage budgets while keeping user data on device.</p>
+
+    <figure class="fig fig-narrow">
+      <img src="static/images/application.png" width="2300" height="1430" alt="On-device assistant: a user reviews Crocs in January ('Love them!') and again in December ('Comfy, but ugly.'). For each new chunk of interactions, WASP updates a compact user state and generates a LoRA adapter for the LLM. Existing methods need costly per-user fine-tuning, repeated history processing, and growing compute; WASP offers continual personalization, single-pass adapter generation, and bounded compute and storage.">
+    </figure>
+
+  </div>
+</section>
+
+<!-- ============================== HOW IT WORKS ============================== -->
+<section class="section" id="method">
+  <div class="container">
+    <h2 class="section-title">How WASP Works</h2>
+    <h3 class="sub-title"><span class="chip">A</span> Generate Adapter In A Single Pass</h3>
+    <p class="lead">The frozen base model encodes the user’s history at the token level. In a single forward pass, the WASP hypernetwork uses latent tokens to attend to these representations and decodes the updated tokens into a LoRA adapter. We plug the adapter into the base model to generate a personalized response.</p>
+    <figure class="anim" id="anim-gen">
+      <div class="anim-stage"><svg role="img" aria-label="WASP generates a LoRA adapter from the user’s coffee reviews. For a smoky roast, the base model writes “Love the smoky finish.” With the adapter, it writes “Too smoky. I miss citrus.”"></svg></div>
+      <div class="anim-bar">
+        <button type="button" class="anim-step"><span class="n">1</span>Encode</button>
+        <button type="button" class="anim-step"><span class="n">2</span>Read</button>
+        <button type="button" class="anim-step"><span class="n">3</span>Decode</button>
+        <button type="button" class="anim-step"><span class="n">4</span>Apply adapter</button>
+        <button type="button" class="icon-btn anim-play" aria-label="Pause animation"></button>
+      </div>
+    </figure>
+
+    <h3 class="sub-title"><span class="chip">B</span> Carry Compact User State Across Time</h3>
+    <p class="lead">We store the latent tokens locally as the user state. As new interactions arrive, WASP tracks accumulated surprise. When it reaches a threshold, the tokens attend directly to the pending interactions. We carry the updated tokens forward as the next user state.</p>
+    <figure class="anim" id="anim-cont">
+      <div class="anim-stage"><svg role="img" aria-label="A review reaffirming the user’s taste for citrus leaves surprise below the threshold. A later review expressing a preference for a smoky roast triggers an update. The user state attends to both reviews and carries the new evidence into the next update."></svg></div>
+      <div class="anim-bar">
+        <button type="button" class="anim-step"><span class="n">1</span>Measure surprise</button>
+        <button type="button" class="anim-step"><span class="n">2</span>Trigger</button>
+        <button type="button" class="anim-step"><span class="n">3</span>Attend</button>
+        <button type="button" class="anim-step"><span class="n">4</span>Update</button>
+        <button type="button" class="icon-btn anim-play" aria-label="Pause animation"></button>
+      </div>
+    </figure>
+
+    <details class="more">
+      <summary>View full architecture</summary>
+      <figure class="fig">
+        <img src="static/images/pipeline.png" width="2400" height="925" loading="lazy" alt="Latent LoRA tokens carry the user state across updates. Each block applies inter-layer self-attention, cross-attention to the encoded interactions, and a feed-forward network. Module-specific heads decode the tokens into LoRA factors A and B for the frozen base model.">
+      </figure>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== 1 STATIC ============================== -->
+<section class="section" id="static">
+  <div class="container">
+    <h2 class="section-title"><span class="num">1</span>Static Personalization</h2>
+    <ul class="result-findings">
+      <li><strong>Effective Personalization Across Users.</strong> Compared with full-history prompting, WASP improves average classification accuracy by 11.7 percentage points on the random split and 8.1 points on the out-of-distribution split. On generation, WASP ranks first or second on every LongLaMP metric across both splits.</li>
+      <li><strong>Generalize Across History Lengths.</strong> WASP remains strongest across all tested context lengths, demonstrating its ability to map variable-length histories to effective LoRA adapters. Its advantage is clearest beyond 10<sup>3</sup> tokens, where the baselines plateau or decline.</li>
+    </ul>
+    <figure class="fig result-chart">
+      <img src="static/images/cold_start.png?v=centered" width="1159" height="686" loading="lazy" alt="Scores are averaged across ten tasks for 200 users. WASP’s lead is clearest beyond 1,000 history tokens.">
+    </figure>
+    <details class="more">
+      <summary><span class="when-closed">Show full table</span><span class="when-open">Hide full table</span></summary>
+      <div class="table-head">
+        <div class="tabs" role="group" aria-label="User split">
+          <button type="button" class="tab on" aria-pressed="true" data-split="random">Random users</button>
+          <button type="button" class="tab" aria-pressed="false" data-split="ood">Out-of-distribution users</button>
+        </div>
+        <span class="legend"><b>bold</b> best · <u>underline</u> second</span>
+      </div>
+      <div class="table-wrap"><table class="results" id="tbl-static-full" aria-label="Static personalization results"></table></div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== 2 CONTINUAL ============================== -->
+<section class="section" id="continual">
+  <div class="container">
+    <h2 class="section-title"><span class="num">2</span>Continual Personalization</h2>
+    <ul class="result-findings">
+      <li><strong>Effective Continual Personalization.</strong> Recurrent updates significantly improve WASP over its static variant. WASP achieves higher ROUGE scores than full-history prompting and per-user fine-tuning on both tasks while retaining only a fixed-size latent state.</li>
+      <li><strong>Stable Performance Over Long Horizons.</strong> WASP remains stable across successive updates, while its advantage over the static variant generally widens over time.</li>
+    </ul>
+    <figure class="fig result-chart">
+      <a href="static/images/continual_quality.png?v=axes-inset" aria-label="Open the full-size continual personalization graph">
+        <img src="static/images/continual_quality.png?v=axes-inset" width="2640" height="966" alt="The curves show average ROUGE-1 and ROUGE-L gains over the unpersonalized base model. WASP maintains stable personalization quality as history grows, and its lead over the static variant generally widens.">
+      </a>
+    </figure>
+    <details class="more">
+      <summary><span class="when-closed">Show full table</span><span class="when-open">Hide full table</span></summary>
+      <div class="table-wrap"><table class="results" id="tbl-cont" aria-label="Continual personalization results"></table></div>
+      <p class="note">± indicates a 95% bootstrap confidence interval across users. † and ‡ mark scores significantly below and above continual WASP, respectively (<i>p</i> &lt; 0.05). <b>Bold</b> marks best and <u>underline</u> second.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== 3 EFFICIENCY ============================== -->
+<section class="section" id="efficiency">
+  <div class="container">
+    <h2 class="section-title"><span class="num">3</span>Efficiency And Scalability</h2>
+    <ul class="result-findings">
+      <li><strong>Efficient Updates And Compact Storage.</strong> WASP processes only the incoming chunk and maintains a compact state of 8.7 MB per user. At 20K history tokens, P2P requires about <strong>3.5×</strong> as many update FLOPs, and OPPU requires over <strong>100×</strong> as many. The full-history KV cache and SHINE-R’s accumulated adapters each require <strong>over 1 GB</strong> per user.</li>
+      <li><strong>Bounded Serving Cost.</strong> Without reprocessing the full history, WASP uses a fixed-rank adapter to keep generation cost and peak memory independent of history length.</li>
+    </ul>
+    <figure class="fig result-chart">
+      <img src="static/images/efficiency.png?v=centered" width="894" height="930" loading="lazy" alt="WASP keeps update computation, per-user storage, generation cost, and peak memory bounded as user histories grow. Full-history prompting reuses a key-value cache of prior interactions.">
+    </figure>
+  </div>
+</section>
+
+<!-- ============================== BIBTEX ============================== -->
+<section class="section" id="bibtex">
+  <div class="container">
+    <h2 class="section-title">BibTeX</h2>
+    <div class="bib">
+      <button type="button" class="copy" id="copy-bib">Copy</button>
+<pre><code id="bib-text">@article{xie2026wasp,
+  title   = {WASP: Continual Weight Adaptation for Streaming LLM Personalization},
+  author  = {Xie, Linxi and Liao, Chonghua and Wu, Mengxuan and Lin, Jiaxin and Yang, Guandao and Wang, Zhangyang and Wang, Kai},
+  journal = {arXiv preprint arXiv:2611.30134},
+  year    = {2026}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p>WASP · <a href="https://arxiv.org/abs/2611.30134">arXiv 2611.30134</a></p>
+  </div>
+</footer>
+
+<script src="static/js/tables.js"></script>
+<script src="static/js/main.js"></script>
+<script src="static/js/anim.js?v=attend-step"></script>
+</body>
+</html>
