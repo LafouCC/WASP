@@ -2,7 +2,7 @@
 
 Project website for *WASP: Continual Weight Adaptation for Streaming LLM Personalization*.
 
-[Project website](https://lafoucc.github.io/WASP/) · [Paper](https://arxiv.org/abs/2611.30134)
+[Project website](https://lafoucc.github.io/WASP/) · [Paper](https://arxiv.org/abs/2611.30134v1)
 
 ## Code
 
